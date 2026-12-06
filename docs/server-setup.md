@@ -1,0 +1,22 @@
+# Конфигурация devops-vm
+
+## 1. Параметры машины
+VirtualBox, Ubuntu Server 26.04.1 LTS arm64, 2 vCPU, 2048 МиБ ОЗУ, VDI 25 ГиБ. Изначальная учётная запись — student. Рабочий инструмент — OpenSSH.
+
+## 2. Сеть
+Адаптер 1 — NAT, enp0s8, 10.0.2.15/24. Адаптер 2 — Host-only, HostNetwork, enp0s9, 192.168.56.102/24 по DHCP. Хост — 192.168.56.100. На Mac в /etc/hosts указать актуальный адрес гостя и devops.local. Сверить через ip -br address после восстановления.
+
+## 3. Проброс
+Правило labssh привязано к 127.0.0.1. Изначально 2222 → 22, после усиления защиты 2222 → 2222. Псевдоним devops использует прямое соединение через Host-only на порт 2222.
+
+## 4. Учётные записи
+Из консоли student создать devops с домашним каталогом, оболочкой bash и группой sudo. Сформировать на хосте отдельный ключ Ed25519 ~/.ssh/devops_vm. Открытый ключ разместить в /home/devops/.ssh/authorized_keys. Владелец обоих объектов devops, права каталога 700 и файла 600. Закрытый ключ хранится на хосте. Сверить отпечаток ключа хоста по консоли.
+
+## 5. OpenSSH
+Установить openssh-server. Сохранить резервную копию sshd_config. Установить файл ssh-hardening.conf из этого каталога в /etc/ssh/sshd_config.d/00-devops-hardening.conf с правами 644. Проверить sudo sshd -t и sudo sshd -T, отключить ssh.socket, включить и перезапустить ssh.service. В новом терминале проверить ssh devops до закрытия консоли.
+
+## 6. UFW
+Установить ufw. Установить default deny incoming и default allow outgoing. Добавить limit 2222/tcp, allow 80/tcp, allow 443/tcp, затем включить UFW. Проверить sudo ufw status verbose.
+
+## 7. Снимки
+01-clean-install — исходный этап. 02-keys-configured — вход devops по ключу. 03-ssh-hardened — проверены SSH и UFW.
