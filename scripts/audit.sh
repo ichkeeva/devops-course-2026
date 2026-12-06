@@ -31,6 +31,19 @@ safe_permissions() {
         [[ -z "$writable" && $(sudo stat -c %a /etc/ssl/private/devops.key) == 600 ]]
 }
 check 'Site and private key permissions' safe_permissions
+# DOCKER
+echo '[5] Docker'
+check 'Docker active' systemctl is-active --quiet docker
+check 'PostgreSQL healthy' test "$(docker inspect -f '{{.State.Health.Status}}' app-db-1)" = healthy
+private_ports() {
+    local sockets ports
+    sockets=$(ss -H -ltn) || return 1
+    awk '$4 ~ /:(5000|5432|8002|6379)$/ && $4 !~ /^127\.0\.0\.1:/ { bad=1 } END{exit bad}' <<< "$sockets" || return 1
+    ports=$(docker ps --format '{{.Ports}}') || return 1
+    ! grep -Eq '(^|, )([^, ]+):((5000|5432|8002|6379))->' <<< "$(sed 's/127\.0\.0\.1:/LOOPBACK-/g' <<< "$ports")"
+}
+check 'Database and application ports' private_ports
+check 'App env mode' test "$(stat -c %a "$HOME/app/.env")" = 600
 # END
 printf 'PASS=%d FAIL=%d\n' "$pass" "$fail"
 ((fail == 0))

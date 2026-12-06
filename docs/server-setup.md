@@ -27,3 +27,6 @@ VirtualBox, Ubuntu Server 26.04.1 LTS arm64, 2 vCPU, 2048 МиБ ОЗУ, VDI 25 
     sudo openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/ssl/private/devops.key -out /etc/ssl/certs/devops.crt -subj /CN=devops.local -addext subjectAltName=DNS:devops.local
 
 Ключ root:root 600, сертификат 644. Установить docs/devops-site.conf в /etc/nginx/sites-available/devops-site, подключить ссылкой из sites-enabled и убрать ссылку default. Выполнить sudo nginx -t и sudo systemctl reload nginx. Скопировать публичный сертификат на хост в ~/devops.crt. Выполнить scripts/deploy.sh --dry-run и затем scripts/deploy.sh. Снимок этапа — 04-nginx-https.
+
+## 9. Контейнеризация
+Docker Engine 29.10.1 и плагин Compose установлены из download.docker.com для Ubuntu resolute, архитектура arm64. Добавить devops в группу docker и войти заново. Доставить app/ в /home/devops/app/, исключая .env. В гостевой системе скопировать .env.example в .env с правами 600 и сгенерировать случайный пароль PostgreSQL. Из каталога app выполнить docker compose up -d --build. PostgreSQL доступен приложению по имени db только внутри backend. Том app_db_data хранит данные. Публикация Gunicorn — 127.0.0.1:5000. Обновить конфигурацию Nginx из docs и перечитать после nginx -t. Проверить статическую страницу и /app/health с доверенным сертификатом. Снимок этапа — 05-docker-compose.
