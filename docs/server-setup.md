@@ -20,3 +20,10 @@ VirtualBox, Ubuntu Server 26.04.1 LTS arm64, 2 vCPU, 2048 МиБ ОЗУ, VDI 25 
 
 ## 7. Снимки
 01-clean-install — исходный этап. 02-keys-configured — вход devops по ключу. 03-ssh-hardened — проверены SSH и UFW.
+
+## 8. Веб-сервер
+Установить nginx и rsync. Каталог /var/www/devops-site принадлежит devops:devops. Каталоги имеют режим 755, страницы 644. Создать пару для TLS командой:
+
+    sudo openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/ssl/private/devops.key -out /etc/ssl/certs/devops.crt -subj /CN=devops.local -addext subjectAltName=DNS:devops.local
+
+Ключ root:root 600, сертификат 644. Установить docs/devops-site.conf в /etc/nginx/sites-available/devops-site, подключить ссылкой из sites-enabled и убрать ссылку default. Выполнить sudo nginx -t и sudo systemctl reload nginx. Скопировать публичный сертификат на хост в ~/devops.crt. Выполнить scripts/deploy.sh --dry-run и затем scripts/deploy.sh. Снимок этапа — 04-nginx-https.
