@@ -20,6 +20,17 @@ check 'UFW active' grep -Fxq 'Status: active' <<< "$rules"
 check 'Default deny incoming' grep -Fq 'Default: deny (incoming)' <<< "$rules"
 echo '[3] Users'
 awk -F: '$3>=1000 && $3<65534 {print $1, $3}' /etc/passwd
+# WEB
+echo '[4] Nginx'
+check 'Nginx active' systemctl is-active --quiet nginx
+check 'Nginx configuration' sudo nginx -t
+check 'Certificate lifetime' openssl x509 -in /etc/ssl/certs/devops.crt -noout -checkend "${MIN_CERT_SECONDS:-2592000}"
+safe_permissions() {
+    local writable
+    writable=$(find /var/www/devops-site -perm -o+w -print -quit) &&
+        [[ -z "$writable" && $(sudo stat -c %a /etc/ssl/private/devops.key) == 600 ]]
+}
+check 'Site and private key permissions' safe_permissions
 # END
 printf 'PASS=%d FAIL=%d\n' "$pass" "$fail"
 ((fail == 0))
